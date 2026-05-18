@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escape da Sala de Redes</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --green: #00ff41;
+    --green-dim: #00aa2a;
+    --green-dark: #003d10;
+    --red: #ff2d55;
+    --yellow: #ffd60a;
+    --blue: #00d4ff;
+    --bg: #020c02;
+    --panel: #050f05;
+    --border: #00ff4133;
+    --text: #b8ffcc;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,65,0.015) 2px, rgba(0,255,65,0.015) 4px),
+      repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,255,65,0.015) 2px, rgba(0,255,65,0.015) 4px);
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* Flicker animation */
+  @keyframes flicker {
+    0%, 97%, 100% { opacity: 1; }
+    98% { opacity: 0.85; }
+    99% { opacity: 1; }
+  }
+  body { animation: flicker 8s infinite; }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  @keyframes pulse { 0%,100%{box-shadow: 0 0 8px var(--green)} 50%{box-shadow: 0 0 24px var(--green), 0 0 48px var(--green-dim)} }
+  @keyframes typing { from{width:0} to{width:100%} }
+  @keyframes slideIn { from{transform:translateY(-20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  @keyframes glitch {
+    0%,100%{transform:translate(0)} 20%{transform:translate(-2px,1px)} 40%{transform:translate(2px,-1px)} 60%{transform:translate(-1px,2px)} 80%{transform:translate(1px,-2px)}
+  }
+  @keyframes alarm { 0%,100%{background:var(--bg)} 50%{background:#1a0000} }
+
+  #app { max-width: 900px; margin: 0 auto; padding: 16px; }
+
+  /* SCREENS */
+  .screen { display: none; animation: slideIn 0.4s ease; }
+  .screen.active { display: block; }
+
+  /* ===== INTRO ===== */
+  #intro-screen { text-align: center; padding: 40px 20px; }
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.8rem, 5vw, 3.2rem);
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 20px var(--green), 0 0 60px var(--green-dim);
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    margin-bottom: 8px;
+    animation: glitch 4s infinite;
+  }
+  .logo-sub {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(0.85rem, 2vw, 1.1rem);
+    color: var(--green-dim);
+    letter-spacing: 0.3em;
+    margin-bottom: 40px;
+  }
+  .story-box {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 24px;
+    margin: 0 auto 32px;
+    max-width: 640px;
+    text-align: left;
+    position: relative;
+  }
+  .story-box::before {
+    content: '[ ALERTA DO SISTEMA ]';
+    position: absolute;
+    top: -11px; left: 20px;
+    background: var(--bg);
+    padding: 0 8px;
+    color: var(--red);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+  }
+  .story-box p { color: var(--text); line-height: 1.8; font-size: 0.9rem; }
+  .story-box p + p { margin-top: 10px; }
+  .mission-list { margin-top: 16px; }
+  .mission-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+  .mission-item:last-child { border-bottom: none; }
+  .mission-num {
+    font-family: 'Orbitron', monospace;
+    color: var(--yellow);
+    font-size: 0.75rem;
+    min-width: 28px;
+  }
+  .btn {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    padding: 14px 36px;
+    background: transparent;
+    color: var(--green);
+    border: 2px solid var(--green);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(0,255,65,0.2), transparent);
+    transition: left 0.4s;
+  }
+  .btn:hover::before { left: 100%; }
+  .btn:hover { background: rgba(0,255,65,0.1); box-shadow: 0 0 20px var(--green-dim); }
+  .btn:active { transform: scale(0.97); }
+  .btn.danger { color: var(--red); border-color: var(--red); }
+  .btn.danger:hover { background: rgba(255,45,85,0.1); box-shadow: 0 0 20px rgba(255,45,85,0.4); }
+  .btn.small { font-size: 0.75rem; padding: 8px 18px; }
+
+  /* ===== GAME ===== */
+  #game-screen { padding: 8px; }
+
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    margin-bottom: 12px;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .hud-title { font-family: 'Orbitron', monospace; font-size: 0.75rem; color: var(--green-dim); letter-spacing: 0.2em; }
+  .hud-stage { font-family: 'Orbitron', monospace; font-size: 0.85rem; color: var(--yellow); }
+  .timer {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem;
+    color: var(--red);
+    text-shadow: 0 0 10px var(--red);
+  }
+  .timer.ok { color: var(--green); text-shadow: 0 0 10px var(--green); }
+  .timer.warn { color: var(--yellow); text-shadow: 0 0 10px var(--yellow); }
+
+  .progress-bar-wrap { background: var(--green-dark); height: 4px; margin-bottom: 12px; }
+  .progress-bar { height: 4px; background: var(--green); transition: width 0.5s; box-shadow: 0 0 8px var(--green); }
+
+  /* Stage layout */
+  .stage-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media(max-width:640px) { .stage-wrap { grid-template-columns: 1fr; } }
+
+  .panel {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 16px;
+    position: relative;
+  }
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--green-dim);
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title span { color: var(--yellow); }
+
+  /* Terminal / Output */
+  .terminal {
+    background: #000;
+    border: 1px solid var(--green-dark);
+    padding: 12px;
+    height: 180px;
+    overflow-y: auto;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    margin-bottom: 10px;
+  }
+  .terminal::-webkit-scrollbar { width: 4px; }
+  .terminal::-webkit-scrollbar-track { background: #000; }
+  .terminal::-webkit-scrollbar-thumb { background: var(--green-dim); }
+  .t-line { display: block; }
+  .t-prompt { color: var(--green-dim); }
+  .t-out { color: var(--text); }
+  .t-err { color: var(--red); }
+  .t-ok { color: var(--green); }
+  .t-info { color: var(--blue); }
+  .t-warn { color: var(--yellow); }
+
+  /* CMD input */
+  .cmd-row {
+    display: flex; align-items: center; gap: 8px;
+    border: 1px solid var(--green-dark);
+    background: #000;
+    padding: 8px 10px;
+  }
+  .cmd-prompt { color: var(--green-dim); white-space: nowrap; font-size: 0.82rem; }
+  .cmd-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.82rem;
+    flex: 1;
+    caret-color: var(--green);
+  }
+
+  /* Diagram area */
+  .diagram svg { width: 100%; height: auto; }
+
+  /* Options / choices */
+  .choice-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .choice-btn {
+    background: transparent;
+    border: 1px solid var(--green-dark);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    padding: 10px 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    line-height: 1.4;
+  }
+  .choice-btn:hover { border-color: var(--green); color: var(--green); background: rgba(0,255,65,0.07); }
+  .choice-btn.correct { border-color: var(--green); color: var(--green); background: rgba(0,255,65,0.15); }
+  .choice-btn.wrong { border-color: var(--red); color: var(--red); background: rgba(255,45,85,0.1); animation: glitch 0.3s; }
+  .choice-btn:disabled { cursor: not-allowed; }
+
+  /* Feedback */
+  .feedback {
+    padding: 10px 14px;
+    margin-top: 10px;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { border: 1px solid var(--green); color: var(--green); background: rgba(0,255,65,0.08); }
+  .feedback.fail { border: 1px solid var(--red); color: var(--red); background: rgba(255,45,85,0.08); }
+
+  .next-btn-wrap { margin-top: 12px; text-align: right; }
+
+  /* Score badge */
+  .score-badge {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    color: var(--yellow);
+    border: 1px solid var(--yellow);
+    padding: 3px 10px;
+  }
+
+  /* Hint */
+  .hint-box {
+    border: 1px solid rgba(0,212,255,0.3);
+    background: rgba(0,212,255,0.05);
+    padding: 10px 14px;
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--blue);
+    display: none;
+  }
+  .hint-box.show { display: block; }
+  .hint-toggle { font-size: 0.72rem; color: var(--blue); background: none; border: 1px solid rgba(0,212,255,0.3); cursor: pointer; padding: 4px 10px; font-family: 'Share Tech Mono', monospace; margin-top: 10px; }
+  .hint-toggle:hover { background: rgba(0,212,255,0.1); }
+
+  /* Full-width stage */
+  .stage-full { grid-column: 1 / -1; }
+
+  /* ===== WIN / LOSE ===== */
+  #win-screen, #lose-screen { text-align: center; padding: 60px 20px; }
+  .win-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 30px var(--green), 0 0 80px var(--green-dim);
+    margin-bottom: 16px;
+    animation: pulse 2s infinite;
+  }
+  .lose-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 900;
+    color: var(--red);
+    text-shadow: 0 0 30px var(--red);
+    margin-bottom: 16px;
+    animation: alarm 1s infinite;
+  }
+  .end-stats {
+    display: inline-block;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 24px 40px;
+    margin: 24px auto;
+    text-align: left;
+  }
+  .stat-row { display: flex; justify-content: space-between; gap: 40px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { color: var(--green-dim); }
+  .stat-val { color: var(--yellow); font-family: 'Orbitron', monospace; }
+
+  /* Gloss concept */
+  .concept-pill {
+    display: inline-block;
+    border: 1px solid var(--blue);
+    color: var(--blue);
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    margin: 2px;
+    letter-spacing: 0.1em;
+    vertical-align: middle;
+  }
+
+  .cursor-blink::after {
+    content: '█';
+    animation: blink 1s infinite;
+    color: var(--green);
+  }
+
+  /* IP input puzzle */
+  .ip-input-wrap { display: flex; align-items: center; gap: 4px; justify-content: center; margin: 16px 0; }
+  .ip-octet {
+    width: 52px;
+    background: #000;
+    border: 1px solid var(--green-dark);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    text-align: center;
+    padding: 8px 4px;
+    outline: none;
+  }
+  .ip-octet:focus { border-color: var(--green); box-shadow: 0 0 8px var(--green-dim); }
+  .ip-sep { color: var(--green-dim); font-size: 1.2rem; }
+
+  /* network diagram */
+  .net-diagram {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0;
+    margin: 16px 0;
+    flex-wrap: wrap;
+  }
+  .net-node {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    background: #000;
+    font-size: 0.65rem;
+    color: var(--text);
+    min-width: 70px; text-align: center;
+  }
+  .net-node .icon { font-size: 1.4rem; }
+  .net-node.highlight { border-color: var(--green); color: var(--green); box-shadow: 0 0 12px var(--green-dim); }
+  .net-node.unknown { border-color: var(--red); color: var(--red); }
+  .net-link { width: 30px; height: 2px; background: var(--green-dim); align-self: center; flex-shrink: 0; }
+  .net-link.anim {
+    background: linear-gradient(90deg, var(--green-dim) 0%, var(--green) 50%, var(--green-dim) 100%);
+    background-size: 200% 100%;
+    animation: linkFlow 1.5s linear infinite;
+  }
+  @keyframes linkFlow { 0%{background-position:200%} 100%{background-position:-200%} }
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== INTRO ===== -->
+  <div id="intro-screen" class="screen active">
+    <div class="logo">ESCAPE DA<br>SALA DE REDES (created by Jorge Luiz & Erike Castro)</div>
+    <div class="logo-sub">// OBJETO DE APRENDIZAGEM //</div>
+    <div class="story-box">
+      <p>⚠ O laboratório de redes foi <strong style="color:var(--red)">COMPROMETIDO</strong>. Um invasor infiltrou o sistema e bloqueou todos os acessos externos.</p>
+      <p>Para escapar e recuperar o controle, você precisará usar seus conhecimentos em redes de computadores e resolver <strong style="color:var(--yellow)">3 desafios críticos</strong>:</p>
+      <div class="mission-list">
+        <div class="mission-item"><span class="mission-num">[ 01 ]</span>Descobrir e configurar o IP do servidor isolado</div>
+        <div class="mission-item"><span class="mission-num">[ 02 ]</span>Identificar e corrigir o gateway padrão da rede</div>
+        <div class="mission-item"><span class="mission-num">[ 03 ]</span>Diagnosticar e resolver a falha no servidor DNS</div>
+      </div>
+    </div>
+    <p style="color:var(--green-dim);font-size:0.78rem;margin-bottom:24px;">Conceitos abordados:
+      <span class="concept-pill">IP</span>
+      <span class="concept-pill">MÁSCARA</span>
+      <span class="concept-pill">PING</span>
+      <span class="concept-pill">GATEWAY</span>
+      <span class="concept-pill">DNS</span>
+      <span class="concept-pill">ROTEAMENTO</span>
+    </p>
+    <button class="btn" onclick="startGame()">▶ INICIAR MISSÃO</button>
+  </div>
+
+  <!-- ===== GAME ===== -->
+  <div id="game-screen" class="screen">
+    <div class="hud">
+      <div>
+        <div class="hud-title">ESCAPE DA SALA DE REDES</div>
+        <div class="hud-stage" id="hud-stage">FASE 1/3</div>
+      </div>
+      <div class="score-badge" id="score-badge">PONTOS: 0</div>
+      <div class="timer ok" id="timer">05:00</div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+    </div>
+    <div id="stage-container"></div>
+  </div>
+
+  <!-- ===== WIN ===== -->
+  <div id="win-screen" class="screen">
+    <div class="win-title">✓ SISTEMA<br>RESTAURADO</div>
+    <p style="color:var(--text);font-size:0.9rem;margin-bottom:16px;">Parabéns! Você escapou da sala de redes e recuperou o controle do laboratório.</p>
+    <div class="end-stats" id="win-stats"></div>
+    <br><br>
+    <button class="btn" onclick="restartGame()">↺ JOGAR NOVAMENTE</button>
+  </div>
+
+  <!-- ===== LOSE ===== -->
+  <div id="lose-screen" class="screen">
+    <div class="lose-title">✗ SISTEMA<br>BLOQUEADO</div>
+    <p style="color:var(--text);font-size:0.9rem;margin-bottom:16px;">O tempo esgotou. O invasor assumiu o controle total do laboratório.</p>
+    <div class="end-stats" id="lose-stats"></div>
+    <br><br>
+    <button class="btn danger" onclick="restartGame()">↺ TENTAR NOVAMENTE</button>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// GAME STATE
+// ============================================================
+const STATE = {
+  stage: 0,
+  score: 0,
+  timer: 300, // 5 minutes
+  timerInterval: null,
+  stageScores: [0, 0, 0],
+  stageCompleted: [false, false, false],
+  mistakes: 0
+};
+
+// ============================================================
+// STAGES DEFINITION
+// ============================================================
+const STAGES = [
+  stage1_IP,
+  stage2_Gateway,
+  stage3_DNS
+];
+
+// ============================================================
+// UTILS
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function typeToTerminal(termId, lines, delay = 60) {
+  const term = document.getElementById(termId);
+  if (!term) return;
+  let i = 0;
+  function next() {
+    if (i >= lines.length) return;
+    const [cls, text] = lines[i++];
+    const span = document.createElement('span');
+    span.className = 't-line ' + cls;
+    span.textContent = text;
+    term.appendChild(span);
+    term.scrollTop = term.scrollHeight;
+    setTimeout(next, delay + Math.random() * 40);
+  }
+  next();
+}
+
+function updateHUD() {
+  document.getElementById('hud-stage').textContent = `FASE ${STATE.stage + 1}/3`;
+  document.getElementById('score-badge').textContent = `PONTOS: ${STATE.score}`;
+  const pct = ((STATE.stage) / 3) * 100 + (STATE.stageCompleted[STATE.stage] ? 33.3 : 0);
+  document.getElementById('progress-bar').style.width = Math.min(pct, 100) + '%';
+}
+
+function updateTimer() {
+  const t = document.getElementById('timer');
+  const m = Math.floor(STATE.timer / 60).toString().padStart(2, '0');
+  const s = (STATE.timer % 60).toString().padStart(2, '0');
+  t.textContent = `${m}:${s}`;
+  t.className = 'timer';
+  if (STATE.timer > 180) t.classList.add('ok');
+  else if (STATE.timer > 60) t.classList.add('warn');
+  // else red (default)
+  STATE.timer--;
+  if (STATE.timer < 0) {
+    clearInterval(STATE.timerInterval);
+    showLose();
+  }
+}
+
+function startTimer() {
+  clearInterval(STATE.timerInterval);
+  STATE.timerInterval = setInterval(updateTimer, 1000);
+}
+
+function addScore(pts) {
+  STATE.score += pts;
+  STATE.stageScores[STATE.stage] += pts;
+  document.getElementById('score-badge').textContent = `PONTOS: ${STATE.score}`;
+}
+
+// ============================================================
+// START / RESTART
+// ============================================================
+function startGame() {
+  STATE.stage = 0;
+  STATE.score = 0;
+  STATE.timer = 300;
+  STATE.stageScores = [0, 0, 0];
+  STATE.stageCompleted = [false, false, false];
+  STATE.mistakes = 0;
+  showScreen('game-screen');
+  updateHUD();
+  startTimer();
+  renderStage(0);
+}
+
+function restartGame() {
+  startGame();
+}
+
+function renderStage(idx) {
+  STATE.stage = idx;
+  updateHUD();
+  const container = document.getElementById('stage-container');
+  container.innerHTML = '';
+  STAGES[idx](container);
+}
+
+function nextStage() {
+  STATE.stageCompleted[STATE.stage] = true;
+  document.getElementById('progress-bar').style.width =
+    (((STATE.stage + 1) / 3) * 100) + '%';
+
+  if (STATE.stage >= 2) {
+    clearInterval(STATE.timerInterval);
+    showWin();
+  } else {
+    renderStage(STATE.stage + 1);
+  }
+}
+
+// ============================================================
+// WIN / LOSE
+// ============================================================
+function showWin() {
+  const timeLeft = STATE.timer;
+  const bonus = Math.floor(timeLeft * 0.5);
+  STATE.score += bonus;
+  showScreen('win-screen');
+  document.getElementById('win-stats').innerHTML = `
+    <div class="stat-row"><span class="stat-label">Pontuação base</span><span class="stat-val">${STATE.score - bonus}</span></div>
+    <div class="stat-row"><span class="stat-label">Bônus de tempo</span><span class="stat-val">+${bonus}</span></div>
+    <div class="stat-row"><span class="stat-label">TOTAL</span><span class="stat-val">${STATE.score}</span></div>
+    <div class="stat-row"><span class="stat-label">Erros cometidos</span><span class="stat-val">${STATE.mistakes}</span></div>
+    <div class="stat-row"><span class="stat-label">Tempo restante</span><span class="stat-val">${Math.floor(timeLeft/60)}m ${timeLeft%60}s</span></div>
+  `;
+}
+
+function showLose() {
+  showScreen('lose-screen');
+  document.getElementById('lose-stats').innerHTML = `
+    <div class="stat-row"><span class="stat-label">Pontuação acumulada</span><span class="stat-val">${STATE.score}</span></div>
+    <div class="stat-row"><span class="stat-label">Fases concluídas</span><span class="stat-val">${STATE.stageCompleted.filter(Boolean).length}/3</span></div>
+    <div class="stat-row"><span class="stat-label">Erros cometidos</span><span class="stat-val">${STATE.mistakes}</span></div>
+  `;
+}
+
+// ============================================================
+// STAGE 1 — IP ADDRESS
+// ============================================================
+function stage1_IP(container) {
+  container.innerHTML = `
+  <div class="stage-wrap">
+    <div class="panel">
+      <div class="panel-title">TERMINAL DE DIAGNÓSTICO <span>// FASE 1</span></div>
+      <div class="terminal" id="t1"></div>
+      <div class="cmd-row">
+        <span class="cmd-prompt">root@lab:~$&nbsp;</span>
+        <input class="cmd-input" id="cmd1" placeholder="digite um comando..." autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">TOPOLOGIA DA REDE</div>
+      <div class="net-diagram" id="net1">
+        <div class="net-node">
+          <div class="icon">💻</div>
+          <div>Seu PC</div>
+          <div style="color:var(--green);font-size:0.6rem">192.168.1.10</div>
+        </div>
+        <div class="net-link anim"></div>
+        <div class="net-node unknown">
+          <div class="icon">🖥️</div>
+          <div>Servidor</div>
+          <div style="font-size:0.6rem">???.???.???.???</div>
+        </div>
+        <div class="net-link"></div>
+        <div class="net-node">
+          <div class="icon">🌐</div>
+          <div>Internet</div>
+          <div style="font-size:0.6rem">BLOQUEADA</div>
+        </div>
+      </div>
+      <div style="font-size:0.75rem;color:var(--text);line-height:1.7;margin-top:8px">
+        <strong style="color:var(--yellow)">🎯 Missão:</strong> O servidor está na mesma rede que seu PC (192.168.1.10/24).
+        Descubra o IP do servidor usando <span style="color:var(--green)">ping</span> e <span style="color:var(--green)">ifconfig</span> para escapar.<br><br>
+        <strong style="color:var(--blue)">Dica:</strong> Use os comandos disponíveis no terminal ao lado.
+      </div>
+      <div id="ip-puzzle" style="display:none;margin-top:12px">
+        <div style="font-size:0.78rem;color:var(--yellow);margin-bottom:8px">▶ Digite o IP do servidor (mesma rede, último octeto = 50):</div>
+        <div class="ip-input-wrap">
+          <input class="ip-octet" id="ip1" maxlength="3" value="192" readonly />
+          <span class="ip-sep">.</span>
+          <input class="ip-octet" id="ip2" maxlength="3" value="168" readonly />
+          <span class="ip-sep">.</span>
+          <input class="ip-octet" id="ip3" maxlength="3" value="1" readonly />
+          <span class="ip-sep">.</span>
+          <input class="ip-octet" id="ip4" maxlength="3" placeholder="???" />
+        </div>
+        <div style="text-align:center">
+          <button class="btn small" onclick="checkIP()">CONFIRMAR IP</button>
+        </div>
+        <div class="feedback" id="fb-ip"></div>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:10px;text-align:right">
+    <button class="hint-toggle" onclick="toggleHint('h1')">💡 DICA CONCEITUAL</button>
+  </div>
+  <div class="hint-box" id="h1">
+    <strong>Endereço IP e Máscara de Sub-rede:</strong><br>
+    Um endereço IP (ex: 192.168.1.10) identifica um dispositivo na rede.<br>
+    A máscara /24 (255.255.255.0) indica que os 3 primeiros octetos são a parte da <strong>rede</strong> e o último é a parte do <strong>host</strong>.<br>
+    Dispositivos na mesma rede compartilham os mesmos 3 primeiros octetos.<br>
+    O comando <strong>ping</strong> testa conectividade enviando pacotes ICMP e aguardando resposta.
+  </div>`;
+
+  // Boot terminal
+  typeToTerminal('t1', [
+    ['t-warn', '[ SISTEMA INICIALIZANDO... ]'],
+    ['t-out',  '> Diagnóstico de rede ativado'],
+    ['t-info', '> Comandos disponíveis: ifconfig, ping <IP>, nmap, help'],
+    ['t-out',  ''],
+    ['t-prompt','root@lab:~$ _'],
+  ], 50);
+
+  // Stage 1 cmd handling
+  window._s1_pinged = false;
+  window._s1_ifconfig = false;
+  document.getElementById('cmd1').addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    const cmd = this.value.trim();
+    this.value = '';
+    handleCMD1(cmd);
+  });
+}
+
+function handleCMD1(cmd) {
+  const term = document.getElementById('t1');
+  function line(cls, txt) {
+    const sp = document.createElement('span');
+    sp.className = 't-line ' + cls;
+    sp.textContent = txt;
+    term.appendChild(sp);
+    term.scrollTop = term.scrollHeight;
+  }
+  line('t-prompt', `root@lab:~$ ${cmd}`);
+
+  const c = cmd.toLowerCase().trim();
+
+  if (c === 'help') {
+    line('t-info',  'Comandos disponíveis:');
+    line('t-out',   '  ifconfig          — mostra configuração de rede');
+    line('t-out',   '  ping <endereço>   — testa conectividade');
+    line('t-out',   '  nmap              — escaneia hosts ativos');
+    line('t-out',   '  help              — esta mensagem');
+  } else if (c === 'ifconfig' || c === 'ip addr' || c === 'ipconfig') {
+    window._s1_ifconfig = true;
+    line('t-info',  'eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>');
+    line('t-out',   '      inet 192.168.1.10  netmask 255.255.255.0');
+    line('t-out',   '      broadcast 192.168.1.255');
+    line('t-out',   '      ether aa:bb:cc:dd:ee:ff  txqueuelen 1000');
+    line('t-ok',    '> Sua rede: 192.168.1.0/24  |  Hosts válidos: .1 a .254');
+    checkRevealIP();
+  } else if (c === 'nmap') {
+    line('t-info',  'Iniciando Nmap 7.94...');
+    setTimeout(() => {
+      line('t-out',  'Nmap scan report for 192.168.1.1');
+      line('t-out',  'Nmap scan report for 192.168.1.50  [HOST ATIVO]');
+      line('t-out',  'Nmap scan report for 192.168.1.10');
+      line('t-ok',   '> 3 hosts ativos encontrados na rede 192.168.1.0/24');
+      window._s1_pinged = true;
+      checkRevealIP();
+    }, 800);
+  } else if (c.startsWith('ping ')) {
+    const ip = cmd.substring(5).trim();
+    if (ip === '192.168.1.50') {
+      line('t-info',  `PING ${ip} 56 bytes de dados:`);
+      line('t-ok',   `64 bytes de ${ip}: icmp_seq=1 ttl=64 time=0.42ms`);
+      line('t-ok',   `64 bytes de ${ip}: icmp_seq=2 ttl=64 time=0.38ms`);
+      line('t-ok',   `64 bytes de ${ip}: icmp_seq=3 ttl=64 time=0.41ms`);
+      line('t-ok',   '--- SERVIDOR ENCONTRADO! Host ativo e respondendo ---');
+      window._s1_pinged = true;
+      checkRevealIP();
+      addScore(20);
+    } else if (ip === '192.168.1.10') {
+      line('t-info',  `PING ${ip}: ping: connect: Network is unreachable`);
+      line('t-warn',  '> Não é possível fazer ping de si mesmo dessa forma.');
+    } else if (ip.startsWith('192.168.1.')) {
+      line('t-err',  `PING ${ip}: Requisição excedeu o tempo limite.`);
+      line('t-warn', '> Nenhum host nesse endereço. Tente outro.');
+    } else {
+      line('t-err',  `ping: ${ip}: Nome ou serviço desconhecido`);
+    }
+  } else if (c === '' ) {
+    // noop
+  } else {
+    line('t-err', `bash: ${cmd}: comando não encontrado. Digite 'help'.`);
+  }
+}
+
+function checkRevealIP() {
+  if (window._s1_pinged || window._s1_ifconfig) {
+    document.getElementById('ip-puzzle').style.display = 'block';
+  }
+}
+
+function checkIP() {
+  const v = document.getElementById('ip4').value.trim();
+  const fb = document.getElementById('fb-ip');
+  if (v === '50') {
+    fb.className = 'feedback ok show';
+    fb.innerHTML = '✓ IP correto! 192.168.1.50 — Servidor localizado na rede local.<br>Máscara /24 (255.255.255.0) confirma que .1 a .254 são hosts válidos.';
+    document.querySelector('#ip-puzzle button').disabled = true;
+    // Update diagram
+    document.querySelectorAll('.net-node.unknown')[0]?.classList.replace('unknown','highlight');
+    document.querySelectorAll('.net-node.unknown .icon')
+    addScore(80);
+    STATE.stageCompleted[0] = true;
+    setTimeout(() => {
+      container_addNext();
+    }, 1800);
+  } else {
+    STATE.mistakes++;
+    fb.className = 'feedback fail show';
+    fb.innerHTML = `✗ IP incorreto. Dica: o servidor está na mesma rede (192.168.1.x). Use ping ou nmap para descobrir qual host está ativo.`;
+    addScore(-10);
+  }
+}
+
+function container_addNext() {
+  const nw = document.querySelector('.next-btn-wrap') || (() => {
+    const d = document.createElement('div');
+    d.className = 'next-btn-wrap';
+    d.innerHTML = '<button class="btn" onclick="nextStage()">PRÓXIMA FASE →</button>';
+    document.getElementById('stage-container').appendChild(d);
+    return d;
+  })();
+}
+
+// ============================================================
+// STAGE 2 — GATEWAY
+// ============================================================
+function stage2_Gateway(container) {
+  container.innerHTML = `
+  <div class="stage-wrap">
+    <div class="panel">
+      <div class="panel-title">SITUAÇÃO DA REDE <span>// FASE 2</span></div>
+      <div style="font-size:0.8rem;color:var(--text);line-height:1.8;margin-bottom:12px">
+        O servidor foi encontrado (192.168.1.50), mas ainda não há conexão com a <strong style="color:var(--yellow)">internet</strong>.
+        O invasor alterou as configurações de roteamento.<br><br>
+        Analise a topologia e identifique o <strong style="color:var(--green)">gateway padrão correto</strong>.
+      </div>
+      <div class="net-diagram" style="flex-direction:column;gap:8px;align-items:flex-start">
+        <div style="font-size:0.72rem;color:var(--green-dim);margin-bottom:4px">TOPOLOGIA ATUAL:</div>
+        <div style="display:flex;align-items:center;gap:0">
+          <div class="net-node highlight"><div class="icon">💻</div><div>Seu PC</div><div style="font-size:0.6rem">192.168.1.10/24</div></div>
+          <div class="net-link anim"></div>
+          <div class="net-node highlight"><div class="icon">🖥️</div><div>Servidor</div><div style="font-size:0.6rem">192.168.1.50/24</div></div>
+          <div class="net-link"></div>
+          <div class="net-node unknown"><div class="icon">📡</div><div>Roteador</div><div style="font-size:0.6rem">???</div></div>
+          <div class="net-link"></div>
+          <div class="net-node"><div class="icon">🌐</div><div>Internet</div></div>
+        </div>
+      </div>
+      <div style="margin-top:12px;font-size:0.75rem;color:var(--text)">
+        <strong style="color:var(--yellow)">Informações coletadas:</strong><br>
+        • Sua rede: 192.168.1.0 / máscara 255.255.255.0<br>
+        • Endereço de broadcast: 192.168.1.255<br>
+        • O gateway <span style="color:var(--red)">DEVE estar na mesma rede</span> que os hosts<br>
+        • Roteadores normalmente usam o <span style="color:var(--blue)">primeiro ou último IP válido</span> da rede
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">CONFIGURAÇÃO DO GATEWAY <span>// SELECIONE</span></div>
+      <div style="font-size:0.78rem;color:var(--text);margin-bottom:12px">
+        O invasor substituiu o gateway correto por um falso. Qual é o <strong style="color:var(--yellow)">gateway padrão correto</strong> para a rede 192.168.1.0/24?
+      </div>
+      <div class="choice-list" id="gw-choices">
+        <button class="choice-btn" onclick="checkGW(this,'wrong')">192.168.2.1 — Roteador externo</button>
+        <button class="choice-btn" onclick="checkGW(this,'correct')">192.168.1.1 — Primeiro IP válido da rede (padrão de fábrica)</button>
+        <button class="choice-btn" onclick="checkGW(this,'wrong')">192.168.1.255 — Endereço de broadcast</button>
+        <button class="choice-btn" onclick="checkGW(this,'wrong')">10.0.0.1 — Rede diferente (gateway inválido)</button>
+      </div>
+      <div class="feedback" id="fb-gw"></div>
+      <div class="terminal" id="t2" style="margin-top:12px;height:100px"></div>
+    </div>
+  </div>
+  <div style="margin-top:10px">
+    <button class="hint-toggle" onclick="toggleHint('h2')">💡 DICA CONCEITUAL</button>
+    <div class="hint-box" id="h2">
+      <strong>Gateway Padrão (Default Gateway):</strong><br>
+      O gateway é o roteador que conecta sua rede local à internet ou a outras redes.<br>
+      Ele <strong>deve estar na mesma sub-rede</strong> dos dispositivos que vai rotear.<br>
+      Na rede 192.168.1.0/24, IPs válidos são 192.168.1.1 a 192.168.1.254.<br>
+      O .255 é o broadcast (mensagem para todos) e não pode ser um host.<br>
+      Gateways em redes diferentes não podem ser acessados diretamente.
+    </div>
+  </div>`;
+}
+
+function checkGW(btn, result) {
+  const btns = document.querySelectorAll('#gw-choices .choice-btn');
+  btns.forEach(b => b.disabled = true);
+  const fb = document.getElementById('fb-gw');
+
+  if (result === 'correct') {
+    btn.classList.add('correct');
+    fb.className = 'feedback ok show';
+    fb.innerHTML = '✓ Gateway correto! 192.168.1.1 está na mesma rede (/24) e é o endereço convencional do roteador.<br>Roteamento restaurado: pacotes agora podem sair para a internet.';
+    addScore(100);
+    typeToTerminal('t2', [
+      ['t-ok', '> Gateway 192.168.1.1 configurado com sucesso'],
+      ['t-ok', '> Rota padrão: 0.0.0.0/0 via 192.168.1.1'],
+      ['t-ok', '> Ping 8.8.8.8... SUCESSO (latência 12ms)'],
+    ], 80);
+    STATE.stageCompleted[1] = true;
+    setTimeout(() => {
+      const d = document.createElement('div');
+      d.className = 'next-btn-wrap';
+      d.innerHTML = '<button class="btn" onclick="nextStage()">PRÓXIMA FASE →</button>';
+      document.getElementById('stage-container').appendChild(d);
+    }, 2200);
+  } else {
+    STATE.mistakes++;
+    btn.classList.add('wrong');
+    addScore(-15);
+    const msg = btn.textContent.includes('255')
+      ? '✗ Broadcast! .255 é reservado para envio a todos os hosts, não pode ser gateway.'
+      : btn.textContent.includes('192.168.2')
+      ? '✗ Rede diferente! O gateway 192.168.2.1 não está acessível na rede 192.168.1.0/24.'
+      : '✗ Rede 10.0.0.0 é uma rede completamente diferente — inacessível da sua sub-rede.';
+    fb.className = 'feedback fail show';
+    fb.innerHTML = msg;
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.classList.remove('wrong');
+      fb.className = 'feedback';
+    }, 1500);
+  }
+}
+
+// ============================================================
+// STAGE 3 — DNS
+// ============================================================
+function stage3_DNS(container) {
+  container.innerHTML = `
+  <div class="stage-wrap">
+    <div class="panel">
+      <div class="panel-title">TERMINAL DNS <span>// FASE 3 — FINAL</span></div>
+      <div class="terminal" id="t3"></div>
+      <div class="cmd-row">
+        <span class="cmd-prompt">root@lab:~$&nbsp;</span>
+        <input class="cmd-input" id="cmd3" placeholder="nslookup, dig, ping..." autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">DIAGNÓSTICO DNS <span>// RESOLUÇÃO DE NOMES</span></div>
+      <div style="font-size:0.78rem;color:var(--text);line-height:1.8;margin-bottom:10px">
+        Rede e gateway restaurados ✓<br>
+        Problema final: o <strong style="color:var(--red)">servidor DNS está com falha</strong>.
+        Nomes de domínio não resolvem para IPs.
+      </div>
+      <div id="dns-quiz">
+        <div style="font-size:0.8rem;color:var(--yellow);margin-bottom:8px">
+          Use o terminal para investigar, depois responda:
+        </div>
+        <div id="q-current" style="font-size:0.8rem;color:var(--text);margin-bottom:10px;line-height:1.6"></div>
+        <div class="choice-list" id="dns-choices"></div>
+        <div class="feedback" id="fb-dns"></div>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:10px">
+    <button class="hint-toggle" onclick="toggleHint('h3')">💡 DICA CONCEITUAL</button>
+    <div class="hint-box" id="h3">
+      <strong>DNS — Domain Name System:</strong><br>
+      O DNS é como a "agenda telefônica" da internet: converte nomes (google.com) em IPs (142.250.x.x).<br>
+      Sem DNS funcional, você precisa usar IPs diretamente.<br>
+      <strong>nslookup / dig</strong>: ferramentas para consultar servidores DNS.<br>
+      Servidores DNS públicos conhecidos: 8.8.8.8 (Google), 1.1.1.1 (Cloudflare), 208.67.222.222 (OpenDNS).
+    </div>
+  </div>`;
+
+  // Boot terminal
+  typeToTerminal('t3', [
+    ['t-warn', '[ DIAGNÓSTICO DNS INICIADO ]'],
+    ['t-out',  '> Gateway OK | IP OK | DNS: FALHA'],
+    ['t-err',  '> ping google.com: Falha na resolução de nome'],
+    ['t-ok',   '> ping 8.8.8.8: OK (internet acessível por IP)'],
+    ['t-info', '> Comandos: nslookup <domínio>, dig <domínio>, cat /etc/resolv.conf, help'],
+  ], 60);
+
+  document.getElementById('cmd3').addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    const cmd = this.value.trim();
+    this.value = '';
+    handleCMD3(cmd);
+  });
+
+  window._dns_q = 0;
+  window._dns_score = 0;
+  loadDNSQuestion();
+}
+
+const DNS_QUESTIONS = [
+  {
+    q: 'Pergunta 1/3 — Por que <code style="color:var(--green)">ping google.com</code> falha mas <code style="color:var(--green)">ping 8.8.8.8</code> funciona?',
+    opts: [
+      { t: 'A internet está completamente fora do ar', v: 'wrong', exp: 'Incorreto. O ping ao IP 8.8.8.8 funcionou, provando que a internet está acessível.' },
+      { t: 'O DNS não está resolvendo nomes para endereços IP', v: 'correct', exp: '✓ Correto! O DNS traduz nomes (google.com) para IPs. Sem DNS, nomes não resolvem, mas IPs diretos funcionam normalmente.' },
+      { t: 'O servidor google.com está desligado', v: 'wrong', exp: 'Incorreto. Se o servidor estivesse offline, o ping ao IP também falharia.' },
+      { t: 'A máscara de sub-rede está errada', v: 'wrong', exp: 'Incorreto. A máscara afeta comunicação local, não resolução de nomes.' },
+    ]
+  },
+  {
+    q: 'Pergunta 2/3 — O arquivo <code style="color:var(--green)">/etc/resolv.conf</code> mostra <code style="color:var(--red)">nameserver 192.168.1.200</code>, mas esse IP não responde. Qual a solução?',
+    opts: [
+      { t: 'Reiniciar o computador e esperar', v: 'wrong', exp: 'Reiniciar não corrige uma configuração incorreta de DNS.' },
+      { t: 'Trocar o nameserver por um DNS público (ex: 8.8.8.8)', v: 'correct', exp: '✓ Correto! Substituir o DNS inativo por um servidor público (8.8.8.8, 1.1.1.1) restaura a resolução de nomes imediatamente.' },
+      { t: 'Desativar o firewall completamente', v: 'wrong', exp: 'O firewall não é a causa do problema — o servidor DNS configurado simplesmente não existe.' },
+      { t: 'Mudar o endereço IP do seu PC', v: 'wrong', exp: 'O IP do seu PC não tem relação com o servidor DNS configurado.' },
+    ]
+  },
+  {
+    q: 'Pergunta 3/3 — Após configurar o DNS para 8.8.8.8, o comando <code style="color:var(--green)">nslookup lab.empresa.local</code> ainda falha. Por quê?',
+    opts: [
+      { t: 'O 8.8.8.8 tem restrições de segurança', v: 'wrong', exp: '8.8.8.8 é um DNS público e geral — funciona para domínios públicos.' },
+      { t: 'Domínios .local são resolvidos apenas por DNS interno da empresa', v: 'correct', exp: '✓ Exato! Domínios privados (empresa.local) existem apenas no DNS interno. O Google (8.8.8.8) não conhece domínios internos — é necessário configurar também o DNS da empresa.' },
+      { t: 'O protocolo UDP está bloqueado', v: 'wrong', exp: 'Se o UDP estivesse bloqueado, nenhum DNS funcionaria, nem os domínios públicos.' },
+      { t: 'O servidor 8.8.8.8 está sobrecarregado', v: 'wrong', exp: '8.8.8.8 é a infraestrutura global do Google — dificilmente fica sobrecarregado.' },
+    ]
+  }
+];
+
+function loadDNSQuestion() {
+  const i = window._dns_q;
+  if (i >= DNS_QUESTIONS.length) {
+    // All done!
+    addScore(window._dns_score);
+    document.getElementById('dns-quiz').innerHTML = `
+      <div class="feedback ok show">
+        ✓ SISTEMA DNS RESTAURADO!<br>
+        Todos os serviços de rede foram corrigidos.<br>
+        O laboratório está seguro. Você concluiu a missão!
+      </div>`;
+    setTimeout(() => {
+      const d = document.createElement('div');
+      d.className = 'next-btn-wrap';
+      d.innerHTML = '<button class="btn" onclick="nextStage()">🏆 CONCLUIR MISSÃO</button>';
+      document.getElementById('stage-container').appendChild(d);
+    }, 1500);
+    return;
+  }
+  const q = DNS_QUESTIONS[i];
+  document.getElementById('q-current').innerHTML = q.q;
+  const list = document.getElementById('dns-choices');
+  list.innerHTML = '';
+  document.getElementById('fb-dns').className = 'feedback';
+  q.opts.forEach(opt => {
+    const b = document.createElement('button');
+    b.className = 'choice-btn';
+    b.textContent = opt.t;
+    b.onclick = () => checkDNS(b, opt, q);
+    list.appendChild(b);
+  });
+}
+
+function checkDNS(btn, opt, q) {
+  const btns = document.querySelectorAll('#dns-choices .choice-btn');
+  btns.forEach(b => b.disabled = true);
+  const fb = document.getElementById('fb-dns');
+
+  if (opt.v === 'correct') {
+    btn.classList.add('correct');
+    fb.className = 'feedback ok show';
+    fb.innerHTML = opt.exp;
+    window._dns_score += 60;
+    window._dns_q++;
+    typeToTerminal('t3', [
+      ['t-ok', `> Resposta correta! +60 pontos`],
+      window._dns_q < DNS_QUESTIONS.length
+        ? ['t-info', '> Próximo diagnóstico carregando...']
+        : ['t-ok', '> DNS TOTALMENTE RESTAURADO ✓'],
+    ], 50);
+    setTimeout(loadDNSQuestion, 1800);
+  } else {
+    STATE.mistakes++;
+    btn.classList.add('wrong');
+    addScore(-15);
+    fb.className = 'feedback fail show';
+    fb.innerHTML = '✗ ' + opt.exp;
+    typeToTerminal('t3', [['t-err', `> Resposta incorreta. -15 pontos`]], 50);
+    setTimeout(() => {
+      btns.forEach(b => { b.disabled = false; b.classList.remove('wrong'); });
+      fb.className = 'feedback';
+    }, 2000);
+  }
+}
+
+function handleCMD3(cmd) {
+  const term = document.getElementById('t3');
+  function line(cls, txt) {
+    const sp = document.createElement('span');
+    sp.className = 't-line ' + cls;
+    sp.textContent = txt;
+    term.appendChild(sp);
+    term.scrollTop = term.scrollHeight;
+  }
+  line('t-prompt', `root@lab:~$ ${cmd}`);
+  const c = cmd.toLowerCase().trim();
+
+  if (c === 'help') {
+    line('t-info', 'Comandos: nslookup <domínio>, dig <domínio>, cat /etc/resolv.conf, ping <IP/host>');
+  } else if (c === 'cat /etc/resolv.conf') {
+    line('t-out',  '# Configuração DNS gerada pelo invasor');
+    line('t-out',  'nameserver 192.168.1.200');
+    line('t-warn', '# AVISO: esse servidor não responde!');
+    line('t-info', '> Para corrigir: trocar por DNS público (8.8.8.8 ou 1.1.1.1)');
+    addScore(10);
+  } else if (c.startsWith('nslookup') || c.startsWith('dig')) {
+    const domain = cmd.split(' ')[1] || '';
+    if (!domain) { line('t-err', 'Uso: nslookup <domínio>'); return; }
+    line('t-err', `Server: 192.168.1.200`);
+    line('t-err', `Address: 192.168.1.200#53`);
+    line('t-err', `** server can't find ${domain}: SERVFAIL`);
+    line('t-warn', '> Servidor DNS não responde. Configure um alternativo.');
+  } else if (c.startsWith('ping ')) {
+    const target = cmd.substring(5).trim();
+    if (target === '8.8.8.8' || target === '1.1.1.1') {
+      line('t-ok', `PING ${target}: 64 bytes, time=11ms — DNS público acessível via IP!`);
+      line('t-info','> IPs diretos funcionam. Problema confirmado: só resolução de nomes falha.');
+      addScore(10);
+    } else if (target === 'google.com' || target.includes('.com') || target.includes('.br')) {
+      line('t-err', `ping: ${target}: Falha temporária na resolução de nome`);
+      line('t-warn', '> Confirma falha DNS. Tente pelo IP diretamente.');
+    } else {
+      line('t-out', `PING ${target}: enviando pacotes...`);
+    }
+  } else if (c === '') {
+    // noop
+  } else {
+    line('t-err', `bash: ${cmd}: comando não encontrado. Digite 'help'.`);
+  }
+}
+
+// ============================================================
+// HINT TOGGLE
+// ============================================================
+function toggleHint(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('show');
+}
+</script>
+</body>
+</html>
